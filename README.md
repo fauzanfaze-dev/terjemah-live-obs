@@ -1,125 +1,68 @@
-# Terjemah Live — Subtitle OBS
+# Terjemah Live — Subtitle OBS v1.2.0
 
-Web app statis untuk mengubah suara mikrofon menjadi subtitle terjemahan Indonesia ↔ Inggris. Dibuat untuk Google Chrome desktop dan dapat ditangkap melalui **Window Capture** di OBS.
+Aplikasi subtitle langsung untuk Indonesia, Inggris, dan Persia. Operator dapat merender satu terjemahan atau dua terjemahan sekaligus untuk OBS.
 
-## Fitur v1.1.0
+## Mulai cepat
 
-- Panel kontrol horizontal di atas pratinjau dan dapat disembunyikan.
-- Font Default, Times New Roman, Poppins, dan Arial.
-- Subtitle menghilang 2–30 detik setelah tidak ada ucapan baru.
-- Batas maksimal 1–4 baris terjemahan.
-- Latar OBS hijau, biru, atau hitam murni.
-- PWA yang dapat dipasang di desktop maupun mobile.
-- Cache antarmuka agar aplikasi tetap dapat dibuka saat offline.
+1. Buka aplikasi lewat HTTPS di Chrome desktop terbaru, atau lewat server lokal sesuai petunjuk di bawah.
+2. Klik **Uji subtitle** untuk memeriksa tampilan. Contoh subtitle dapat dipakai sebelum Azure disiapkan.
+3. Klik **Mulai mikrofon** dan izinkan mikrofon bila diminta. Pilihan awal setiap buka adalah **Indonesia → Inggris**, memakai pengenal suara dan penerjemah Chrome.
+4. Jika Chrome perlu mengunduh paket bahasa, tunggu sampai indikator siap. Pengenalan suara bawaan Chrome dapat membutuhkan internet.
 
-## Yang dibutuhkan
+**Pasangan bahasa** menyediakan semua arah antara Indonesia, Inggris, dan Persia. **Auto Detect** dan **Dual subtitle** ada di **Mode lanjutan** dan dapat digunakan sendiri-sendiri atau bersamaan. Dalam Auto Detect, pasangan manual tetap menentukan target utama saat menampilkan satu terjemahan. Jika target itu sama dengan bahasa yang terdeteksi, aplikasi memakai bahasa satunya pada pasangan tersebut. Klik salah satu arah manual untuk mengunci kembali bahasa pembicara.
 
-- Google Chrome desktop versi terbaru.
-- Mikrofon yang terhubung ke komputer.
-- OBS Studio.
-- Internet saat penggunaan pertama untuk mengunduh paket penerjemahan Chrome. Pengenalan suara standar juga dapat memerlukan internet.
+| Bahasa sumber | Terjemahan atas | Terjemahan tengah | Transkrip di bawah |
+|---|---|---|---|
+| Indonesia | Persia | Inggris | Indonesia |
+| Inggris | Persia | Indonesia | Inggris |
+| Persia | Inggris | Indonesia | Persia |
 
-Tidak ada API key, akun aplikasi, database, atau biaya per menit.
+Teks Persia menggunakan arah kanan ke kiri. Matikan **Tampilkan teks asli** untuk menyembunyikan transkrip. **Maksimum baris** berlaku pada masing-masing terjemahan.
 
-Tampilan sudah responsif untuk ponsel. Pengaturan dan **Uji Subtitle** dapat digunakan dari mobile, tetapi penerjemahan suara langsung tetap memerlukan Chrome desktop karena Translator bawaan Chrome belum tersedia di perangkat mobile.
+### Input audio dan akurasi
 
-Font Poppins dimuat gratis dari Google Fonts. Jika koneksi font tidak tersedia, aplikasi otomatis memakai Arial sebagai pengganti.
+- Buka **Input audio**, klik **Uji mikrofon**, lalu pilih sumber bila ada beberapa perangkat. Lihat level sambil berbicara dan hindari level yang terus menyentuh batas atas. Untuk acara, pilih jalur suara pembicara dari mixer atau audio interface jika tersedia.
+- Pada Chrome desktop modern, pengenal standar dapat memakai jalur audio terpilih. Chrome versi lama memakai perangkat default browser. Meter aktif selama pengujian atau saat aplikasi menangkap stream untuk sumber terpilih maupun Azure Speech. Jalur default Chrome dapat dimulai langsung tanpa membuka stream meter.
+- Untuk memakai **Istilah acara**, pilih sumber manual Indonesia atau Inggris dan aktifkan **Pengenal suara Azure**. Masukkan nama atau istilah, satu per baris. Perubahan istilah dibaca saat sesi mulai.
+- Hasil tampil setelah satu potongan transkrip final. Setiap terjemahan dihitung dari potongan yang sama agar teks pada overlay tetap selaras.
 
-## Memperbarui repository dari v1.0.0
+## Menyiapkan mode Persia dan fitur lanjutan
 
-1. Ekstrak ZIP v1.1.0 ke folder sementara.
-2. Buka folder repository `terjemah-live-obs` yang sudah terhubung ke GitHub Desktop.
-3. Salin seluruh isi hasil ekstrak v1.1.0 ke folder repository tersebut.
-4. Pilih **Replace the files in the destination** jika Windows meminta konfirmasi.
-5. Jangan menghapus folder `.git` milik repository.
-6. Buka GitHub Desktop dan periksa daftar perubahan.
-7. Isi ringkasan commit: `Update Terjemah Live v1.1.0`.
-8. Klik **Commit to main**, lalu **Push origin**.
-9. GitHub Pages akan memperbarui aplikasi secara otomatis.
+| Fitur | Kebutuhan Azure |
+|---|---|
+| Indonesia ↔ Inggris standar | Bebas konfigurasi Azure |
+| Indonesia atau Inggris → Persia | Translator |
+| Persia → Indonesia atau Inggris | Speech dan Translator |
+| Dual subtitle dengan sumber Indonesia atau Inggris | Translator |
+| Dual subtitle dengan sumber Persia, atau Auto Detect | Speech dan Translator |
+| Pengenal suara Azure untuk Indonesia atau Inggris | Speech, dan Translator jika pasangan atau mode memerlukannya |
 
-Jika tampilan lama masih muncul, tutup seluruh jendela aplikasi lalu buka kembali. Service worker v1.1.0 akan mengganti cache versi sebelumnya.
+Gunakan Node.js 22 atau lebih baru. Server menggunakan modul bawaan Node. Untuk langkah berikut, buka PowerShell di folder berisi `index.html`.
 
-## Deploy gratis dengan GitHub Desktop
+```powershell
+Copy-Item server/.env.example server/.env
+notepad server/.env
+node --env-file-if-exists=server/.env server/server.mjs
+```
 
-1. Ekstrak ZIP build ini ke folder tetap, misalnya `Documents/Terjemah-Live`.
-2. Buka **GitHub Desktop**.
-3. Pilih **File → Add local repository**.
-4. Pilih folder hasil ekstrak.
-5. Jika muncul keterangan bahwa folder belum menjadi repository, klik **Create a repository**.
-6. Pastikan branch bernama `main`.
-7. Isi ringkasan commit pertama, misalnya `Build awal Terjemah Live`, lalu klik **Commit to main**.
-8. Klik **Publish repository**.
-9. Hilangkan centang **Keep this code private**, lalu klik **Publish repository**.
-10. Di GitHub.com, buka repository tersebut lalu pilih **Settings → Pages**.
-11. Pada **Build and deployment**, pilih **Deploy from a branch**.
-12. Pilih branch **main**, folder **/ (root)**, kemudian klik **Save**.
+1. Isi kunci Translator pada `AZURE_TRANSLATOR_KEY`. Isi `AZURE_TRANSLATOR_REGION` jika diperlukan oleh resource yang digunakan.
+2. Untuk pengenal suara Azure, isi `AZURE_SPEECH_KEY` dan `AZURE_SPEECH_REGION` dari resource Speech. Gunakan kode region seperti `southeastasia`, mengikuti region resource milikmu.
+3. Buka **http://localhost:8787** di Chrome. Jika mengisi `OPERATOR_CODE`, masukkan kode yang sama di **Mode lanjutan**. Kode operator disimpan selama halaman terbuka.
+4. Pilih pasangan atau opsi yang ingin dipakai, lalu klik **Mulai mikrofon**. Azure Speech memuat SDK browser saat diperlukan dan memproses audio melalui Azure. Azure Translator menerima potongan transkrip dan mengembalikan teks terjemahan.
 
-Alamat aplikasi akan berbentuk:
+Saat layanan tambahan gagal, aplikasi otomatis kembali ke **Indonesia → Inggris** dan mempertahankan tampilan OBS. Jika paket Chrome standar baru pertama kali diperlukan dan Chrome meminta interaksi ulang, klik **Mulai mikrofon** di panel operator. Saat pembicara masih memakai Persia, status operator menunjukkan bahwa mode standar kini mendengar Indonesia.
 
-`https://USERNAME.github.io/NAMA-REPOSITORY/`
+### GitHub Pages dan server
 
-GitHub dapat memerlukan beberapa menit untuk menerbitkan perubahan pertama.
+Untuk memperbarui GitHub Pages, salin isi build ke root repository lalu commit dan push ke branch Pages. Mode standar, PWA, dan pratinjau tetap bisa dipakai di Pages. Fitur Persia dan opsi yang memakai Azure dijalankan dari alamat server Node, karena aplikasi menghubungi API di origin yang sama.
 
-## Penggunaan pertama
+Server lokal berjalan di loopback secara default. Jika ingin membuka server melalui reverse proxy, arahkan seluruh situs dan rute `/api/` ke server Node pada satu origin HTTPS. Isi `OPERATOR_CODE` dengan kode acak minimal 16 karakter, dan jangan masukkan `server/.env` ke repository. Hanya file publik yang ada di daftar aset server yang disajikan melalui HTTP. API membutuhkan kode operator jika kode dikonfigurasi. Kunci Azure disimpan sebagai konfigurasi server.
 
-1. Buka alamat GitHub Pages di Chrome desktop.
-2. Pilih arah bahasa.
-3. Klik **Uji subtitle** untuk memeriksa tampilan.
-4. Klik **Mulai mikrofon**.
-5. Izinkan mikrofon ketika Chrome meminta izin.
-6. Tunggu paket penerjemah selesai diunduh jika ini penggunaan pertama.
-7. Mulai berbicara dengan bahasa yang dipilih.
+## OBS dan PWA
 
-## Pasang sebagai aplikasi PWA
+1. Pada Terjemah Live, siapkan bahasa dan klik **Buka Mode OBS**.
+2. Di OBS, gunakan **Window Capture** untuk jendela Chrome atau jendela PWA Terjemah Live.
+3. Pilih **Chroma Key** untuk latar hijau atau biru, atau **Luma Key** untuk latar hitam. Lalu atur ukuran dan posisi source.
+4. Tekan **Esc** untuk kembali ke panel operator. **Spasi** membalik pasangan manual, **S** memulai atau menghentikan mikrofon, dan **O** membuka atau menutup Mode OBS.
 
-### Chrome desktop
-
-1. Buka alamat GitHub Pages.
-2. Klik **Pasang aplikasi** di kanan atas.
-3. Klik **Install** pada konfirmasi Chrome.
-4. Terjemah Live akan terbuka sebagai aplikasi tersendiri tanpa address bar.
-
-### Android
-
-1. Perbarui Google Chrome dan Google Play Services.
-2. Buka alamat GitHub Pages melalui Chrome.
-3. Tekan **Pasang aplikasi**, atau gunakan menu Chrome → **Tambahkan ke layar utama**.
-4. Ikuti konfirmasi pemasangan.
-
-### iPhone atau iPad
-
-1. Buka alamat aplikasi melalui Safari.
-2. Tekan **Bagikan**.
-3. Pilih **Tambahkan ke Layar Utama**.
-
-Antarmuka dapat terbuka dari cache, tetapi pengenalan suara dapat tetap memerlukan internet.
-
-## Pasang di OBS
-
-1. Biarkan aplikasi terbuka di Chrome dan jangan minimalkan jendelanya.
-2. Klik **Buka Mode OBS** pada aplikasi.
-3. Di OBS, klik tombol **+** pada panel Sources.
-4. Pilih **Window Capture**.
-5. Pilih jendela Chrome berjudul **Terjemah Live — Subtitle OBS**.
-6. Klik kanan source tersebut, pilih **Filters**.
-7. Di bagian Effect Filters, pilih filter sesuai latar: **Chroma Key** untuk hijau/biru, atau **Luma Key** untuk hitam murni.
-8. Untuk hijau/biru, pilih **Key Color Type** yang sesuai. Untuk hitam, naikkan **Luma Min** perlahan sampai latar hilang; **Color Key** dengan warna kustom `#000000` juga dapat digunakan.
-9. Sesuaikan Similarity/Smoothness atau nilai Luma secukupnya agar teks tetap bersih.
-10. Atur ukuran dan posisi source, kemudian kunci source di OBS.
-
-Tekan `Esc` untuk keluar dari Mode OBS.
-
-## Tombol cepat
-
-- `Spasi`: balik arah Indonesia ↔ Inggris.
-- `S`: mulai atau hentikan mikrofon.
-- `O`: buka atau tutup Mode OBS.
-- `Esc`: keluar dari Mode OBS.
-
-## Catatan penting
-
-- Arah bahasa dipilih manual karena pengenalan suara perlu mengetahui bahasa yang sedang didengar.
-- Gunakan **Window Capture**, bukan Browser Source OBS, agar fitur mikrofon dan Translator bawaan Chrome tersedia.
-- Jangan minimalkan Chrome selama siaran. Letakkan jendelanya di monitor lain atau di belakang OBS jika perlu.
-- Bila mikrofon ditolak, klik ikon pengaturan situs di address bar Chrome, izinkan mikrofon, lalu muat ulang.
-- Semua preferensi tampilan hanya disimpan di browser perangkat tersebut.
+Pilih **Pasang aplikasi** di Chrome untuk membuka Terjemah Live sebagai PWA. Di iPhone, pemasangan pratinjau tersedia lewat menu **Bagikan → Tambahkan ke Layar Utama**. Aset tampilan disimpan untuk pemakaian offline. Untuk siaran live, gunakan Chrome desktop dan pastikan koneksi layanan yang dipakai tersedia.

@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Terjemah Live — Subtitle OBS",
   "short_name": "Terjemah Live",
-  "description": "Subtitle terjemahan langsung Indonesia dan Inggris untuk OBS.",
+  "description": "Subtitle terjemahan langsung Indonesia, Inggris, dan Persia untuk OBS.",
   "lang": "id",
   "dir": "ltr",
   "start_url": "./",

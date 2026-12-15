@@ -232,6 +232,7 @@ input:focus-visible {
   grid-template-areas:
     "heading heading heading"
     "direction actions support"
+    "advanced advanced audio"
     "settings settings settings"
     "obs shortcuts shortcuts";
   gap: 12px 14px;
@@ -518,6 +519,58 @@ h2 {
   border-radius: 16px;
   background: rgba(21, 18, 27, 0.72);
   overflow: hidden;
+}
+
+#advancedPanel { grid-area: advanced; }
+#audioPanel { grid-area: audio; }
+
+#audioPanel .settings-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#advancedPanel .settings-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#advancedPanel .toggle-setting {
+  grid-column: auto;
+}
+
+.language-pair {
+  margin-top: 12px;
+}
+
+.setting textarea,
+.setting input[type="password"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 39px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  background: #100e15;
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.setting textarea {
+  resize: vertical;
+}
+
+.setting small {
+  color: var(--muted-2);
+  font-size: 0.68rem;
+}
+
+#audioLevel {
+  align-self: center;
+  width: 100%;
+  height: 13px;
+}
+
+.audio-test + .direction-summary {
+  margin-bottom: 0;
 }
 
 .settings summary {
@@ -821,8 +874,23 @@ kbd {
   -webkit-line-clamp: 4;
 }
 
-.caption-wrap.is-interim .translation-caption {
-  opacity: 0.82;
+.source-caption[hidden],
+.translation-caption[hidden] {
+  display: none;
+}
+
+.caption-wrap [dir="rtl"] {
+  letter-spacing: normal;
+}
+
+.dual-subtitle .translation-caption {
+  font-size: clamp(16px, 4.6vw, calc(var(--caption-size) * 0.78));
+}
+
+.dual-subtitle .secondary-caption:not([hidden]),
+.dual-subtitle .source-caption:not([hidden]) {
+  margin-top: 0.28em;
+  margin-bottom: 0;
 }
 
 .overlay-stage.hide-original .source-caption {
@@ -1062,6 +1130,14 @@ body.overlay-mode .translation-caption {
   font-size: clamp(28px, 8vw, var(--caption-size));
 }
 
+body.overlay-mode .dual-subtitle .translation-caption {
+  font-size: clamp(17px, 6dvh, calc(var(--caption-size) * 0.82));
+}
+
+body.overlay-mode .dual-subtitle .source-caption {
+  font-size: clamp(14px, 3.5dvh, calc(var(--caption-size) * 0.42));
+}
+
 body.overlay-mode.key-blue-body {
   background: #0000ff;
 }
@@ -1089,6 +1165,7 @@ body.overlay-mode.key-black-body {
       "heading heading"
       "direction actions"
       "support support"
+      "advanced audio"
       "settings settings"
       "obs shortcuts";
   }
@@ -1113,6 +1190,8 @@ body.overlay-mode.key-black-body {
       "direction"
       "actions"
       "support"
+      "advanced"
+      "audio"
       "settings"
       "obs"
       "shortcuts";
@@ -1222,7 +1301,9 @@ body.overlay-mode.key-black-body {
     text-align: left;
   }
 
-  .settings-grid {
+  .settings-grid,
+  #advancedPanel .settings-grid,
+  #audioPanel .settings-grid {
     grid-template-columns: 1fr;
   }
 
