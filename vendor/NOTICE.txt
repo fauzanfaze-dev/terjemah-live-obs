@@ -1,0 +1,5 @@
+Transformers.js 3.8.1 — Hugging Face. Apache License 2.0.
+Source: https://github.com/huggingface/transformers.js/tree/3.8.1
+
+ONNX Runtime Web 1.22.0-dev.20250409-89f8206ba4 — Microsoft and contributors. MIT License.
+Source: https://github.com/microsoft/onnxruntime

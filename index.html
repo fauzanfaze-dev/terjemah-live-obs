@@ -20,11 +20,8 @@
     />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="./styles.css?v=1.2.0" />
-    <script src="./app.js?v=1.2.0" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=1.4.0" />
+    <script src="./app.js?v=1.4.0" defer></script>
   </head>
   <body>
     <div class="app-shell" id="appShell">
@@ -107,6 +104,10 @@
                 <option value="en-fa">Inggris → Persia</option>
               </select>
             </label>
+            <label class="toggle-setting dual-toggle" for="dualSubtitle">
+              <span><strong>Dual subtitle</strong><small>Dua terjemahan di atas teks asli</small></span>
+              <span class="switch"><input id="dualSubtitle" type="checkbox" /><span aria-hidden="true"></span></span>
+            </label>
             <p class="direction-summary" id="directionSummary">Indonesia didengar, Inggris ditampilkan.</p>
           </div>
 
@@ -137,51 +138,6 @@
               </div>
             </div>
           </div>
-
-          <details class="settings" id="advancedPanel">
-            <summary><span>Mode lanjutan</span><span class="summary-hint">Auto Detect dan dual subtitle</span></summary>
-            <div class="settings-grid">
-              <label class="toggle-setting" for="autoDetect">
-                <span><strong>Auto Detect</strong><small>Indonesia, Inggris, dan Persia</small></span>
-                <span class="switch"><input id="autoDetect" type="checkbox" /><span aria-hidden="true"></span></span>
-              </label>
-              <label class="toggle-setting" for="dualSubtitle">
-                <span><strong>Dual subtitle</strong><small>Dua terjemahan di atas teks asli</small></span>
-                <span class="switch"><input id="dualSubtitle" type="checkbox" /><span aria-hidden="true"></span></span>
-              </label>
-              <label class="toggle-setting" for="useAzureSpeech">
-                <span><strong>Pengenal suara Azure</strong><small>Pilihan untuk bahasa manual Indonesia atau Inggris</small></span>
-                <span class="switch"><input id="useAzureSpeech" type="checkbox" /><span aria-hidden="true"></span></span>
-              </label>
-              <label class="setting" for="phraseList">
-                <span><strong>Istilah acara</strong></span>
-                <textarea id="phraseList" rows="2" maxlength="1600" placeholder="Satu nama atau istilah per baris"></textarea>
-                <small>Untuk bahasa manual Indonesia atau Inggris dengan Azure Speech.</small>
-              </label>
-              <label class="setting setting-wide" for="operatorCode">
-                <span><strong>Kode operator</strong></span>
-                <input id="operatorCode" type="password" autocomplete="off" maxlength="256" placeholder="Isi jika server meminta kode" />
-              </label>
-            </div>
-          </details>
-
-          <details class="settings" id="audioPanel">
-            <summary><span>Input audio</span><span class="summary-hint">Mikrofon dan level</span></summary>
-            <div class="settings-grid">
-              <label class="setting" for="audioDevice">
-                <span><strong>Sumber mikrofon</strong></span>
-                <select id="audioDevice"><option value="">Default Chrome</option></select>
-              </label>
-              <label class="setting" for="audioLevel">
-                <span><strong>Level input</strong></span>
-                <meter id="audioLevel" min="0" max="100" low="8" high="88" optimum="48" value="0">0</meter>
-              </label>
-              <div class="setting-wide">
-                <button class="button button-secondary audio-test" id="testAudioButton" type="button">Uji mikrofon</button>
-                <p id="audioStatus" class="direction-summary" role="status">Uji mikrofon untuk melihat perangkat dan level.</p>
-              </div>
-            </div>
-          </details>
 
           <details class="settings" id="settingsPanel" open>
             <summary>

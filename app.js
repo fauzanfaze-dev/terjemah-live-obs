@@ -40,15 +40,7 @@
     settingsPanel: document.getElementById("settingsPanel"),
     directionOptions: Array.from(document.querySelectorAll("[data-direction]")),
     languagePair: document.getElementById("languagePair"),
-    autoDetect: document.getElementById("autoDetect"),
     dualSubtitle: document.getElementById("dualSubtitle"),
-    useAzureSpeech: document.getElementById("useAzureSpeech"),
-    phraseList: document.getElementById("phraseList"),
-    operatorCode: document.getElementById("operatorCode"),
-    testAudioButton: document.getElementById("testAudioButton"),
-    audioDevice: document.getElementById("audioDevice"),
-    audioLevel: document.getElementById("audioLevel"),
-    audioStatus: document.getElementById("audioStatus"),
     secondaryCaption: document.getElementById("secondaryCaption"),
     directionSummary: document.getElementById("directionSummary"),
     speechIcon: document.getElementById("speechIcon"),
@@ -81,18 +73,10 @@
   const state = {
     settings: loadSettings(),
     session: null,
-    autoDetect: false,
     dualSubtitle: false,
-    useAzureSpeech: false,
-    detectedLanguage: "",
     isStarting: false,
     clearTimer: null,
     toastTimer: null,
-    audioDevice: "",
-    audioTest: null,
-    audioTesting: false,
-    audioTestId: 0,
-    meter: null,
     overlayMode: false,
     requestedFullscreen: false,
     installPrompt: null,
@@ -167,24 +151,18 @@
 
   function applyDirectionUI() {
     const options = sessionOptions();
-    const current = options.source || state.detectedLanguage;
-    const targets = current ? getTargets(options, current).map((code) => LANGUAGES[code].name).join(" + ") : "";
+    const source = LANGUAGES[options.source].name;
+    const targets = getTargets(options).map((code) => LANGUAGES[code].name).join(" + ");
     dom.directionOptions.forEach((button) => {
-      const active = !state.autoDetect && button.dataset.direction === state.settings.direction;
+      const active = button.dataset.direction === state.settings.direction;
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-pressed", String(active));
     });
     dom.languagePair.value = state.settings.direction;
-    dom.autoDetect.checked = state.autoDetect;
     dom.dualSubtitle.checked = state.dualSubtitle;
-    dom.useAzureSpeech.checked = state.useAzureSpeech;
-    dom.directionSummary.textContent = state.autoDetect
-      ? "Auto Detect · Indonesia, Inggris, Persia."
-      : `${LANGUAGES[current].name} didengar, ${targets} ditampilkan.`;
-    dom.sourceLanguageLabel.textContent = current
-      ? `${state.autoDetect ? "Terdeteksi" : "Mendengar"} ${LANGUAGES[current].name}`
-      : "Menunggu deteksi bahasa";
-    dom.targetLanguageLabel.textContent = targets ? `Menampilkan ${targets}` : "Terjemahan mengikuti bahasa yang terdeteksi";
+    dom.directionSummary.textContent = `${source} didengar, ${targets} ditampilkan.`;
+    dom.sourceLanguageLabel.textContent = `Mendengar ${source}`;
+    dom.targetLanguageLabel.textContent = `Menampilkan ${targets}`;
     dom.overlayStage.classList.toggle("dual-subtitle", state.dualSubtitle);
     if (state.dualSubtitle && dom.captionWrap.lastElementChild !== dom.sourceCaption) {
       dom.captionWrap.append(dom.sourceCaption);
@@ -243,7 +221,6 @@
     dom.startButton.classList.toggle("is-listening", active && !state.isStarting);
     dom.startButtonText.textContent = state.isStarting ? "Batalkan persiapan" : active ? "Berhenti" : "Mulai mikrofon";
     dom.startButton.setAttribute("aria-label", dom.startButtonText.textContent);
-    dom.testAudioButton.disabled = active;
   }
 
   function normalizeCaption(text) {
@@ -280,18 +257,15 @@
 
   function sessionOptions() {
     const pair = state.settings.direction.split("-");
-    const source = state.autoDetect ? "" : pair[0];
     return {
-      source, pair, dual: state.dualSubtitle,
-      azureSpeech: state.autoDetect || source === "fa" || state.useAzureSpeech,
-      azureTranslate: state.autoDetect || state.dualSubtitle || pair.includes("fa"),
+      source: pair[0], pair, dual: state.dualSubtitle,
+      browserModel: state.dualSubtitle || pair.includes("fa"),
     };
   }
 
-  function getTargets(options, language) {
-    if (options.dual) return LANGUAGE_ORDER.filter((code) => code !== language);
-    const preferred = options.pair[1];
-    return [preferred === language ? options.pair[0] : preferred];
+  function getTargets(options) {
+    if (options.dual) return LANGUAGE_ORDER.filter((code) => code !== options.source);
+    return [options.pair[1]];
   }
 
   function chromeTranslator(source, target) {
@@ -304,7 +278,7 @@
         monitor(monitor) {
           monitor.addEventListener("downloadprogress", ({ loaded }) => {
             const run = state.session;
-            if (!run || run.options.azureTranslate || run.options.pair.join("-") !== key || !state.isStarting) return;
+            if (!run || run.options.browserModel || run.options.pair.join("-") !== key || !state.isStarting) return;
             const percentage = Math.round(Math.max(0, Math.min(1, loaded)) * 100);
             setSupport(dom.translatorIcon, dom.translatorSupport, "waiting", `Mengunduh ${percentage}%`);
           });
@@ -318,15 +292,6 @@
     return chromeTranslators.get(key);
   }
 
-  function prepareDefaultTranslator() {
-    try {
-      // A user gesture can be needed when the Chrome pair is not installed yet.
-      void chromeTranslator("id", "en").catch(() => {});
-    } catch (_error) {
-      // The standard start path can retry on the next microphone click.
-    }
-  }
-
   function withTimeout(task, delay, message) {
     return new Promise((resolve, reject) => {
       const timer = window.setTimeout(() => reject(new Error(message)), delay);
@@ -334,15 +299,10 @@
     });
   }
 
-  function queueCaption(run, value, language) {
+  function queueCaption(run, value) {
     const text = normalizeCaption(value);
-    if (state.session !== run || !text || !Object.hasOwn(LANGUAGES, language)) return;
-    if (!run.options.source && state.detectedLanguage !== language) {
-      state.detectedLanguage = language;
-      applyDirectionUI();
-      setStatus("listening", `Terdeteksi ${LANGUAGES[language].name}`);
-    }
-    run.pending = { text, language };
+    if (state.session !== run || !text) return;
+    run.pending = text;
     if (!run.translating) void drainCaptions(run);
   }
 
@@ -350,18 +310,18 @@
     run.translating = true;
     try {
       while (state.session === run && run.pending) {
-        const { text, language } = run.pending;
+        const text = run.pending;
+        const language = run.options.source;
         run.pending = null;
-        const targets = getTargets(run.options, language);
+        const targets = getTargets(run.options);
         try {
           const translations = await run.translate(text, language, targets);
           if (state.session !== run) return;
-          if (!run.options.source && state.detectedLanguage !== language) continue;
           displaySegment(text, language, translations);
-          if (!run.options.azureTranslate) setSupport(dom.translatorIcon, dom.translatorSupport, "ready", "Chrome siap");
+          if (!run.options.browserModel) setSupport(dom.translatorIcon, dom.translatorSupport, "ready", "Chrome siap");
         } catch (error) {
           if (state.session !== run) return;
-          if (run.options.azureTranslate || run.options.azureSpeech) {
+          if (run.options.browserModel) {
             void fallBack(run, error);
             return;
           }
@@ -376,143 +336,12 @@
     }
   }
 
-  async function refreshDevices() {
-    if (!navigator.mediaDevices?.enumerateDevices) return;
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    const options = [new Option("Default Chrome", "")];
-    for (const device of devices.filter((entry) => entry.kind === "audioinput" && entry.deviceId && entry.deviceId !== "default")) {
-      options.push(new Option(device.label || `Mikrofon ${options.length}`, device.deviceId));
-    }
-    dom.audioDevice.replaceChildren(...options);
-    if (!options.some((option) => option.value === state.audioDevice)) state.audioDevice = "";
-    dom.audioDevice.value = state.audioDevice;
-  }
-
-  async function openAudio(deviceId) {
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error("Akses audio tidak tersedia di browser ini.");
-    return navigator.mediaDevices.getUserMedia({
-      audio: {
-        ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
-        echoCancellation: true,
-        noiseSuppression: true,
-      },
-    });
-  }
-
-  function stopMeter() {
-    if (!state.meter) return;
-    const { context, timer } = state.meter;
-    state.meter = null;
-    window.clearInterval(timer);
-    void context.close().catch(() => {});
-    dom.audioLevel.value = 0;
-  }
-
-  function startMeter(stream) {
-    stopMeter();
-    try {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContext) return;
-      const context = new AudioContext();
-      const analyser = context.createAnalyser();
-      analyser.fftSize = 512;
-      context.createMediaStreamSource(stream).connect(analyser);
-      const samples = new Float32Array(analyser.fftSize);
-      const timer = window.setInterval(() => {
-        analyser.getFloatTimeDomainData(samples);
-        let peak = 0;
-        for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
-        dom.audioLevel.value = Math.round(peak * 100);
-      }, 110);
-      state.meter = { context, timer };
-      void context.resume().catch(() => {});
-    } catch (_error) {
-      dom.audioStatus.textContent = "Meter level tidak tersedia di browser ini.";
-    }
-  }
-
-  function stopStream(stream) {
-    stream?.getTracks().forEach((track) => track.stop());
-  }
-
-  function stopAudioTest() {
-    state.audioTestId += 1;
-    if (!state.audioTest && !state.audioTesting) return;
-    stopStream(state.audioTest);
-    state.audioTest = null;
-    state.audioTesting = false;
-    stopMeter();
-    dom.testAudioButton.textContent = "Uji mikrofon";
-    dom.audioStatus.textContent = "Tes mikrofon dihentikan.";
-  }
-
-  async function toggleAudioTest() {
-    if (state.audioTest || state.audioTesting) {
-      stopAudioTest();
-      return;
-    }
-    if (state.session) return;
-    const testId = ++state.audioTestId;
-    state.audioTesting = true;
-    dom.testAudioButton.textContent = "Batalkan tes";
-    dom.audioStatus.textContent = "Meminta akses mikrofon…";
-    try {
-      const stream = await openAudio(state.audioDevice);
-      if (testId !== state.audioTestId || state.session) {
-        stopStream(stream);
-        return;
-      }
-      state.audioTest = stream;
-      startMeter(stream);
-      dom.audioStatus.textContent = "Tes aktif. Bicara untuk melihat level input.";
-      void refreshDevices().catch(() => {});
-    } catch (_error) {
-      if (testId === state.audioTestId) dom.audioStatus.textContent = "Input gagal dibuka. Periksa izin atau pilih Default Chrome.";
-    } finally {
-      if (testId === state.audioTestId) {
-        state.audioTesting = false;
-        dom.testAudioButton.textContent = state.audioTest ? "Hentikan tes" : "Uji mikrofon";
-      }
-    }
-  }
-
-  async function prepareStream(run, mandatory) {
-    const stream = await openAudio(state.audioDevice);
-    if (state.session !== run) {
-      stopStream(stream);
-      return false;
-    }
-    run.stream = stream;
-    startMeter(stream);
-    dom.audioStatus.textContent = "Input terpilih sedang dipakai.";
-    void refreshDevices().catch(() => {});
-    stream.getAudioTracks()[0]?.addEventListener("ended", () => {
-      if (state.session !== run) return;
-      if (mandatory) void fallBack(run, new Error("Sumber suara terputus."));
-      else restartOnDefaultDevice(run);
-    }, { once: true });
-    return true;
-  }
-
   function markListening(run) {
     if (state.session !== run) return;
     state.isStarting = false;
-    const source = run.options.source;
-    setStatus("listening", source ? `Mendengar ${LANGUAGES[source].name}` : "Mendeteksi bahasa…");
-    setSupport(dom.speechIcon, dom.speechSupport, "ready", run.options.azureSpeech ? "Azure Speech aktif" : "Mikrofon aktif");
+    setStatus("listening", `Mendengar ${LANGUAGES[run.options.source].name}`);
+    setSupport(dom.speechIcon, dom.speechSupport, "ready", run.options.source === "fa" ? "Whisper di Chrome aktif" : "Mikrofon aktif");
     updateStartButton();
-  }
-
-  function restartOnDefaultDevice(run) {
-    if (state.session !== run) return;
-    if (run.options.azureTranslate) {
-      void fallBack(run, new Error("Input audio terpilih tidak tersedia."));
-      return;
-    }
-    state.audioDevice = "";
-    dom.audioDevice.value = "";
-    stopListening({ quiet: true });
-    void startListening("Input terpilih tidak tersedia. Mikrofon default Chrome digunakan.");
   }
 
   function startChromeRecognition(run) {
@@ -537,20 +366,12 @@
         const result = event.results[i];
         if (result.isFinal && result[0]?.transcript) segments.push(result[0].transcript);
       }
-      queueCaption(run, segments.join(" "), run.options.source);
+      queueCaption(run, segments.join(" "));
     };
     recognition.onerror = ({ error }) => {
       if (!isCurrent()) return;
       if (error === "no-speech" || error === "aborted") return;
-      if (error === "audio-capture" && run.stream) {
-        restartOnDefaultDevice(run);
-        return;
-      }
       if (error === "network") {
-        if (run.options.azureTranslate) {
-          void fallBack(run, new Error("Pengenalan suara kehilangan koneksi."));
-          return;
-        }
         run.chromeRetryDelay = 1600;
         setStatus("preparing", "Menyambung ulang mikrofon…");
         return;
@@ -562,8 +383,7 @@
           "audio-capture": "Sambungkan atau pilih ulang mikrofon, lalu coba lagi.",
           "language-not-supported": "Bahasa sumber tidak tersedia di pengenal suara Chrome ini.",
         };
-        if (run.options.azureTranslate) void fallBack(run, new Error(messages[error]));
-        else failStandard(run, new Error(messages[error]));
+        failStandard(run, new Error(messages[error]));
       }
     };
     recognition.onend = () => {
@@ -574,38 +394,78 @@
         try {
           startChromeRecognition(run);
         } catch (error) {
-          if (run.stream) restartOnDefaultDevice(run);
-          else if (run.options.azureTranslate) void fallBack(run, new Error("Mikrofon gagal disambungkan kembali."));
-          else failStandard(run, error);
+          failStandard(run, error);
         }
       }, run.chromeRetryDelay || 450);
     };
-    const track = run.stream?.getAudioTracks()[0];
-    if (track) recognition.start(track);
-    else recognition.start();
+    recognition.start();
   }
 
   async function startListening(noticeMessage = "") {
     if (state.session) return;
     if (!window.isSecureContext) {
-      showNotice("Halaman harus aman", "Buka aplikasi melalui HTTPS atau localhost untuk memakai mikrofon.");
+      showNotice("Halaman harus aman", "Buka alamat HTTPS GitHub Pages untuk memakai mikrofon.");
       setStatus("error", "HTTPS diperlukan");
       return;
     }
     const options = sessionOptions();
-    const enhanced = options.azureSpeech || options.azureTranslate;
     const run = { options, controller: new AbortController(), pending: null, translating: false };
+    const usesWhisper = options.source === "fa";
     state.session = run;
     state.isStarting = true;
-    state.detectedLanguage = "";
-    stopAudioTest();
     if (!noticeMessage) hideNotice();
     setStatus("preparing", "Menyiapkan penerjemah…");
     updateStartButton();
-    if (enhanced) prepareDefaultTranslator();
+
     try {
-      if (!options.azureSpeech && !SpeechRecognition) throw new Error("Gunakan Chrome desktop yang mendukung pengenalan suara.");
-      if (!options.azureTranslate) {
+      if (usesWhisper) {
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (!Audio || !window.AudioWorkletNode || !navigator.mediaDevices?.getUserMedia) {
+          throw new Error("Gunakan Chrome desktop yang mendukung audio browser untuk ucapan Persia.");
+        }
+        run.audioContext = new Audio();
+        void run.audioContext.resume().catch(() => {});
+      } else if (!SpeechRecognition) {
+        throw new Error("Gunakan Chrome desktop yang mendukung pengenalan suara.");
+      }
+
+      if (options.browserModel) {
+        setStatus("preparing", "Memuat model di Chrome…");
+        const { createBrowserEngine } = await import("./browser-engine.mjs?v=1.4.0");
+        if (state.session !== run) return;
+        const engine = createBrowserEngine(run.controller.signal, ({ name, percent }) => {
+          if (state.session !== run) return;
+          const message = percent === undefined ? `Memuat ${name}…` : `${name} · file ${percent}%`;
+          setSupport(dom.translatorIcon, dom.translatorSupport, "waiting", message);
+        });
+        await engine.prepare(usesWhisper);
+        if (state.session !== run) return;
+        run.translate = engine.translate;
+        setSupport(dom.translatorIcon, dom.translatorSupport, "ready", "Model browser siap");
+
+        if (usesWhisper) {
+          setStatus("preparing", "Meminta akses mikrofon…");
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true },
+          });
+          if (state.session !== run) {
+            stream.getTracks().forEach((track) => track.stop());
+            return;
+          }
+          run.stream = stream;
+          stream.getAudioTracks()[0]?.addEventListener("ended", () => {
+            if (state.session === run) void fallBack(run, new Error("Sumber mikrofon terputus."));
+          }, { once: true });
+          await engine.startSpeech({
+            stream,
+            context: run.audioContext,
+            onResult: (text) => queueCaption(run, text),
+            onError: (error) => void fallBack(run, error),
+          });
+          if (state.session === run) markListening(run);
+          return;
+        }
+      } else {
         await withTimeout(chromeTranslator(...options.pair), 120000, "Paket penerjemah Chrome belum selesai disiapkan.");
         run.translate = async (text, _language, [target]) => {
           const pending = chromeTranslator(...options.pair);
@@ -622,48 +482,15 @@
             throw error;
           }
         };
-      }
-      let cloud;
-      if (enhanced && state.session === run) {
-        const { createCloud } = await import("./enhanced.mjs?v=1.2.0");
         if (state.session !== run) return;
-        cloud = createCloud(dom.operatorCode.value.trim(), run.controller.signal);
-        await cloud.prepare(options.azureSpeech, options.azureTranslate);
-        if (options.azureTranslate) run.translate = cloud.translate;
+        setSupport(dom.translatorIcon, dom.translatorSupport, "ready", "Chrome siap");
       }
-      if (state.session !== run) return;
-      setSupport(dom.translatorIcon, dom.translatorSupport, "ready", options.azureTranslate ? "Azure Translator siap" : "Chrome siap");
-      if (options.azureSpeech) {
-        if (!await prepareStream(run, true)) return;
-        const phrases = dom.phraseList.value.split(/[\n,]/).map((value) => value.trim()).filter(Boolean).slice(0, 40);
-        const speech = await cloud.startSpeech({
-          source: options.source, locales: LANGUAGES, stream: run.stream, phrases,
-          onResult: (text, language) => queueCaption(run, text, language),
-          onError: (error) => void fallBack(run, error),
-        });
-        if (state.session !== run) {
-          speech.close();
-          return;
-        }
-        run.closeSpeech = speech.close;
-        markListening(run);
-        return;
-      }
+
       setStatus("preparing", "Meminta akses mikrofon…");
-      if (state.audioDevice && supportsChromeTrack()) {
-        try {
-          if (!await prepareStream(run, false)) return;
-          startChromeRecognition(run);
-        } catch (_error) {
-          restartOnDefaultDevice(run);
-        }
-      } else {
-        if (state.audioDevice) dom.audioStatus.textContent = "Browser menggunakan perangkat default Chrome.";
-        startChromeRecognition(run);
-      }
+      startChromeRecognition(run);
     } catch (error) {
       if (state.session !== run) return;
-      if (enhanced) await fallBack(run, error);
+      if (options.browserModel) await fallBack(run, error);
       else failStandard(run, error, noticeMessage);
     }
   }
@@ -680,13 +507,9 @@
     stopListening({ quiet: true });
     clearCaption();
     state.settings.direction = DEFAULT_SETTINGS.direction;
-    state.autoDetect = false;
     state.dualSubtitle = false;
-    state.useAzureSpeech = false;
-    state.audioDevice = "";
-    dom.audioDevice.value = "";
     applyDirectionUI();
-    const message = `${error?.message || "Layanan tambahan terputus."} Sekarang mendengarkan bahasa Indonesia.`;
+    const message = `${error?.message || "Layanan tambahan terputus."} Mode standar menggunakan sumber bahasa Indonesia.`;
     showNotice("Kembali ke Indonesia → Inggris", message);
     if (!state.overlayMode) showToast("Kembali ke Indonesia → Inggris");
     await startListening(message);
@@ -704,12 +527,8 @@
       } catch (_error) {
         // The Chrome session may already have stopped.
       }
-      run.closeSpeech?.();
-      stopStream(run.stream);
-      if (run.stream) {
-        stopMeter();
-        dom.audioStatus.textContent = "Input audio dihentikan.";
-      }
+      if (run.audioContext && run.audioContext.state !== "closed") void run.audioContext.close().catch(() => {});
+      run.stream?.getTracks().forEach((track) => track.stop());
     }
     setStatus("idle", "Belum aktif");
     setSupport(dom.speechIcon, dom.speechSupport, SpeechRecognition ? "ready" : "waiting", SpeechRecognition ? "Siap meminta mikrofon" : "Perlu pengenal suara yang didukung");
@@ -723,34 +542,31 @@
   }
 
   function changeMode(next) {
-    const hasChange = (next.direction && next.direction !== state.settings.direction)
-      || ["autoDetect", "dualSubtitle", "useAzureSpeech"].some((key) => typeof next[key] === "boolean" && next[key] !== state[key]);
-    if (!hasChange) return;
+    const direction = next.direction ?? state.settings.direction;
+    const dual = next.dualSubtitle ?? state.dualSubtitle;
+    if (direction === state.settings.direction && dual === state.dualSubtitle) return;
     const wasRunning = Boolean(state.session);
     if (wasRunning) stopListening({ quiet: true });
-    if (next.direction) state.settings.direction = next.direction;
-    if (typeof next.autoDetect === "boolean") state.autoDetect = next.autoDetect;
-    if (typeof next.dualSubtitle === "boolean") state.dualSubtitle = next.dualSubtitle;
-    if (typeof next.useAzureSpeech === "boolean") state.useAzureSpeech = next.useAzureSpeech;
-    state.detectedLanguage = "";
+    state.settings.direction = direction;
+    state.dualSubtitle = dual;
     clearCaption();
     hideNotice();
     applyDirectionUI();
     if (wasRunning) void startListening();
-    else if (sessionOptions().azureSpeech || sessionOptions().azureTranslate) {
-      setSupport(dom.translatorIcon, dom.translatorSupport, "waiting", "Diperiksa saat mulai");
+    else if (sessionOptions().browserModel) {
+      setSupport(dom.translatorIcon, dom.translatorSupport, "waiting", "Model disiapkan saat mulai");
     } else void checkTranslatorAvailability();
   }
 
   function swapDirection() {
     const [source, target] = state.settings.direction.split("-");
-    changeMode({ direction: `${target}-${source}`, autoDetect: false });
+    changeMode({ direction: `${target}-${source}` });
   }
 
   function showDemo() {
     const options = sessionOptions();
-    const language = options.source || state.detectedLanguage || options.pair[0];
-    const translations = getTargets(options, language).map((code) => ({ language: code, text: LANGUAGES[code].demo }));
+    const language = options.source;
+    const translations = getTargets(options).map((code) => ({ language: code, text: LANGUAGES[code].demo }));
     displaySegment(LANGUAGES[language].demo, language, translations);
     showToast("Contoh subtitle ditampilkan");
   }
@@ -769,7 +585,7 @@
       availability = null;
     }
     const options = sessionOptions();
-    if (state.session || options.azureSpeech || options.azureTranslate || state.settings.direction !== direction) return;
+    if (state.session || options.browserModel || state.settings.direction !== direction) return;
     if (["available", "readily"].includes(availability)) {
       setSupport(dom.translatorIcon, dom.translatorSupport, "ready", "Paket bahasa tersedia");
     } else if (["downloadable", "downloading", "after-download"].includes(availability)) {
@@ -777,11 +593,6 @@
     } else {
       setSupport(dom.translatorIcon, dom.translatorSupport, "waiting", "Diperiksa saat mulai");
     }
-  }
-
-  function supportsChromeTrack() {
-    const major = navigator.userAgent.match(/Chrom(?:e|ium)\/(\d+)/);
-    return Boolean(major && Number(major[1]) >= 135);
   }
 
   function enterOverlayMode() {
@@ -867,24 +678,10 @@
     });
     dom.installButton.addEventListener("click", () => void installApp());
     dom.directionOptions.forEach((button) => {
-      button.addEventListener("click", () => changeMode({ direction: button.dataset.direction, autoDetect: false }));
+      button.addEventListener("click", () => changeMode({ direction: button.dataset.direction }));
     });
-    dom.languagePair.addEventListener("change", () => changeMode({ direction: dom.languagePair.value, autoDetect: false }));
-    dom.autoDetect.addEventListener("change", () => changeMode({ autoDetect: dom.autoDetect.checked }));
+    dom.languagePair.addEventListener("change", () => changeMode({ direction: dom.languagePair.value }));
     dom.dualSubtitle.addEventListener("change", () => changeMode({ dualSubtitle: dom.dualSubtitle.checked }));
-    dom.useAzureSpeech.addEventListener("change", () => changeMode({ useAzureSpeech: dom.useAzureSpeech.checked }));
-    dom.testAudioButton.addEventListener("click", () => void toggleAudioTest());
-    dom.audioDevice.addEventListener("change", () => {
-      state.audioDevice = dom.audioDevice.value;
-      if (state.audioTest || state.audioTesting) {
-        stopAudioTest();
-        void toggleAudioTest();
-      } else if (state.session) {
-        stopListening({ quiet: true });
-        void startListening();
-      }
-    });
-    navigator.mediaDevices?.addEventListener?.("devicechange", () => void refreshDevices().catch(() => {}));
 
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && state.overlayMode) {
@@ -921,7 +718,6 @@
 
     window.addEventListener("beforeunload", () => {
       stopListening({ quiet: true });
-      stopAudioTest();
       for (const translator of chromeTranslators.values()) {
         void translator.then((instance) => instance.destroy?.()).catch(() => {});
       }
@@ -981,7 +777,6 @@
     bindSettings();
     bindEvents();
     renderCaption();
-    void refreshDevices().catch(() => {});
 
     if (isMobileDevice()) {
       dom.settingsPanel.open = false;

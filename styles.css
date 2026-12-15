@@ -232,7 +232,6 @@ input:focus-visible {
   grid-template-areas:
     "heading heading heading"
     "direction actions support"
-    "advanced advanced audio"
     "settings settings settings"
     "obs shortcuts shortcuts";
   gap: 12px 14px;
@@ -521,56 +520,12 @@ h2 {
   overflow: hidden;
 }
 
-#advancedPanel { grid-area: advanced; }
-#audioPanel { grid-area: audio; }
-
-#audioPanel .settings-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-#advancedPanel .settings-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-#advancedPanel .toggle-setting {
-  grid-column: auto;
-}
-
 .language-pair {
   margin-top: 12px;
 }
 
-.setting textarea,
-.setting input[type="password"] {
-  width: 100%;
-  min-width: 0;
-  min-height: 39px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  color: var(--text);
-  background: #100e15;
-  font: inherit;
-  font-size: 0.78rem;
-}
-
-.setting textarea {
-  resize: vertical;
-}
-
-.setting small {
-  color: var(--muted-2);
-  font-size: 0.68rem;
-}
-
-#audioLevel {
-  align-self: center;
-  width: 100%;
-  height: 13px;
-}
-
-.audio-test + .direction-summary {
-  margin-bottom: 0;
+.dual-toggle {
+  margin-top: 12px;
 }
 
 .settings summary {
@@ -685,12 +640,22 @@ input[type="range"] {
 
 .switch input {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   opacity: 0;
+  cursor: pointer;
+}
+
+.switch input:focus-visible + span {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 3px;
 }
 
 .switch span {
+  pointer-events: none;
   position: absolute;
   inset: 0;
   border: 1px solid var(--border-strong);
@@ -1165,7 +1130,6 @@ body.overlay-mode.key-black-body {
       "heading heading"
       "direction actions"
       "support support"
-      "advanced audio"
       "settings settings"
       "obs shortcuts";
   }
@@ -1190,8 +1154,6 @@ body.overlay-mode.key-black-body {
       "direction"
       "actions"
       "support"
-      "advanced"
-      "audio"
       "settings"
       "obs"
       "shortcuts";
@@ -1301,9 +1263,7 @@ body.overlay-mode.key-black-body {
     text-align: left;
   }
 
-  .settings-grid,
-  #advancedPanel .settings-grid,
-  #audioPanel .settings-grid {
+  .settings-grid {
     grid-template-columns: 1fr;
   }
 
